@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-ipa:
     runs-on: macos-15
@@ -54,3 +57,15 @@ jobs:
           name: DynamicIsland-iPhone11-IPA
           path: DynamicIsland-iPhone11.ipa
           retention-days: 30
+
+      - name: Publish IPA to GitHub Release (latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 DynamicIsland-iPhone11.ipa --clobber
+          else
+            gh release create v1.0.0 DynamicIsland-iPhone11.ipa \
+              --title "Dynamic Island iPhone 11 (v1.0.0)" \
+              --notes "File DynamicIsland-iPhone11.ipa siap di-install ke iPhone 11 menggunakan Sideloadly atau AltStore."
+          fi
