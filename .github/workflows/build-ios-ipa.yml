@@ -1,0 +1,56 @@
+name: Build iOS IPA (iPhone 11)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync Web Assets into iOS Bundle
+        run: |
+          rm -rf ios/www
+          mkdir -p ios/www/icons
+          cp index.html style.css app.js audio-engine.js manifest.json icon.svg ios/www/
+          cp icons/icon-180.png icons/icon-512.png ios/www/icons/
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build Unsigned Release .app for iPhone (arm64)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project DynamicIslandIP11.xcodeproj \
+            -scheme DynamicIslandIP11 \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package .ipa for Sideloadly / AltStore
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/DynamicIslandIP11.app Payload/
+          zip -r -y ../DynamicIsland-iPhone11.ipa Payload
+
+      - name: Upload DynamicIsland-iPhone11.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DynamicIsland-iPhone11-IPA
+          path: DynamicIsland-iPhone11.ipa
+          retention-days: 30

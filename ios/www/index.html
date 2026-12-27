@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Dynamic Island — iPhone 11 Music</title>
+
+  <!-- iOS Safari PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dynamic Island" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="wp-aurora">
+  <div class="desktop-stage">
+    <!-- iPhone 11 Hardware Bezel Wrapper (auto-fullscreen on actual iPhone) -->
+    <main class="iphone11-shell" id="iphone11-shell">
+      <div class="iphone11-screen" id="iphone11-screen">
+        <!-- Ambient Blurred Wallpaper Glow matching current track -->
+        <div class="ambient-glow" id="ambient-glow"></div>
+        <!-- Apple Intelligence Edge Shimmer (controlled by Tweak Center) -->
+        <div class="ai-edge-glow hidden" id="ai-edge-glow"></div>
+
+        <!-- Always-On Display (AOD) Overlay -->
+        <div class="aod-overlay hidden" id="aod-overlay" title="Ketuk layar untuk bangun dari AOD">
+          <div class="aod-date" id="aod-date">Minggu, 27 Desember</div>
+          <div class="aod-clock" id="aod-clock">18:16</div>
+          <div class="aod-now-playing" id="aod-now-playing">🎵 Midnight Neon Drive</div>
+          <div class="aod-hint">Ketuk di mana saja untuk bangun</div>
+        </div>
+
+        <!-- iOS Status Bar (Left Clock + Right Signal/WiFi/Battery) -->
+        <header class="ios-status-bar">
+          <div class="status-left">
+            <span id="status-clock">17:58</span>
+          </div>
+          <div class="status-right">
+            <svg class="st-icon" viewBox="0 0 20 14" aria-hidden="true">
+              <rect x="1" y="9" width="3" height="4" rx="1" fill="currentColor"/>
+              <rect x="6" y="6.5" width="3" height="6.5" rx="1" fill="currentColor"/>
+              <rect x="11" y="4" width="3" height="9" rx="1" fill="currentColor"/>
+              <rect x="16" y="1.5" width="3" height="11.5" rx="1" fill="currentColor"/>
+            </svg>
+            <span class="st-net">5G</span>
+            <span class="st-bat-pct hidden" id="status-bat-pct">82%</span>
+            <div class="battery-pill">
+              <div class="battery-body"><div class="battery-level" id="battery-level"></div></div>
+              <div class="battery-cap"></div>
+            </div>
+          </div>
+        </header>
+
+        <!-- ==================== DYNAMIC ISLAND COMPONENT ==================== -->
+        <section class="island-anchor" id="island-anchor">
+          <div
+            class="dynamic-island state-compact"
+            id="dynamic-island"
+            role="button"
+            tabindex="0"
+            aria-label="Dynamic Island Music Player"
+          >
+            <!-- 1. COMPACT / IDLE VIEW -->
+            <div class="island-compact-content" id="island-compact-content">
+              <div class="compact-art-wrap">
+                <div class="mini-cover" id="mini-cover">🎵</div>
+              </div>
+              <div class="compact-center-camera" aria-hidden="true">
+                <span class="camera-lens"></span>
+              </div>
+              <div class="compact-right-slot">
+                <span class="compact-timer-pill hidden" id="compact-timer-pill">25:00</span>
+                <div class="compact-wave-wrap" id="compact-wave-wrap">
+                  <canvas id="compact-wave-canvas" width="44" height="22"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. TOAST / NOTIFICATION MORPH VIEW (e.g. AirPods / Volume) -->
+            <div class="island-toast-content" id="island-toast-content">
+              <span class="toast-icon" id="toast-icon">🎧</span>
+              <span class="toast-text" id="toast-text">AirPods Pro Terhubung</span>
+              <span class="toast-badge" id="toast-badge">98%</span>
+            </div>
+
+            <!-- 3. EXPANDED VIEW (Music Player + Focus Timer Tab) -->
+            <div class="island-expanded-content" id="island-expanded-content">
+              <div class="exp-mode-tabs">
+                <button class="exp-tab active" id="tab-exp-music">🎵 Musik</button>
+                <button class="exp-tab" id="tab-exp-timer">⏱️ Focus Timer</button>
+              </div>
+
+              <!-- Expanded Music Panel -->
+              <div class="exp-panel" id="exp-panel-music">
+                <div class="exp-top-row">
+                  <div class="exp-cover" id="exp-cover">🎵</div>
+                  <div class="exp-meta">
+                    <div class="exp-title" id="exp-title">Midnight Neon Drive</div>
+                    <div class="exp-artist" id="exp-artist">Lo-Fi Synth • iPhone 11</div>
+                  </div>
+                  <div class="exp-wave-box">
+                    <canvas id="expanded-wave-canvas" width="76" height="36"></canvas>
+                  </div>
+                </div>
+
+                <!-- Progress / Scrubber -->
+                <div class="exp-progress-row">
+                  <span class="time-txt" id="time-elapsed">0:00</span>
+                  <input
+                    type="range"
+                    id="island-scrubber"
+                    class="island-scrubber"
+                    min="0"
+                    max="100"
+                    value="0"
+                    step="0.1"
+                    aria-label="Seek audio"
+                  />
+                  <span class="time-txt" id="time-remaining">-0:00</span>
+                </div>
+
+                <!-- Authentic iOS Transport Controls -->
+                <div class="exp-controls-row">
+                  <button class="ctrl-icon-btn" id="btn-like-track" title="Favorit">♡</button>
+                  <button class="ctrl-icon-btn" id="btn-prev" title="Sebelumnya">⏮</button>
+                  <button class="ctrl-play-btn" id="btn-play-pause" title="Putar / Jeda">▶</button>
+                  <button class="ctrl-icon-btn" id="btn-next" title="Berikutnya">⏭</button>
+                  <button class="ctrl-icon-btn" id="btn-airplay" title="Output Audio">🎧</button>
+                </div>
+              </div>
+
+              <!-- Expanded Focus Timer Panel -->
+              <div class="exp-panel hidden" id="exp-panel-timer">
+                <div class="timer-exp-top">
+                  <div>
+                    <div class="timer-exp-label">FOCUS WORK TIMER</div>
+                    <div class="timer-exp-display" id="timer-exp-display">25:00</div>
+                  </div>
+                  <div class="timer-presets">
+                    <button class="t-preset-btn" data-sec="60">1m</button>
+                    <button class="t-preset-btn" data-sec="300">5m</button>
+                    <button class="t-preset-btn active" data-sec="1500">25m</button>
+                  </div>
+                </div>
+                <div class="timer-exp-actions">
+                  <button class="timer-action-btn primary" id="btn-timer-toggle">▶ Mulai Fokus</button>
+                  <button class="timer-action-btn" id="btn-timer-reset">🔄 Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== COMPANION SCREEN CONTENT ==================== -->
+        <div class="screen-scroll">
+          <!-- Hero Hint Card -->
+          <div class="hero-header">
+            <div class="device-chip">iPhone 11 • Dynamic Island Music</div>
+            <h1>Sentuh Dynamic Island</h1>
+            <p>Ketuk kapsul hitam di atas untuk membuka/menutup pemutar musik, atau putar lagu MP3 langsung dari HP Anda.</p>
+          </div>
+
+          <!-- Quick Island Mode Pills -->
+          <div class="quick-actions-row">
+            <button class="pill-btn active" id="btn-mode-compact">💊 Compact</button>
+            <button class="pill-btn" id="btn-mode-expanded">🎵 Expanded</button>
+            <button class="pill-btn" id="btn-open-tweaks">🛠️ Tweaks</button>
+            <button class="pill-btn" id="btn-open-calibrate">⚙️ Notch</button>
+          </div>
+
+          <!-- ==================== TWEAK CENTER (SAFE UI & PRESETS) ==================== -->
+          <section class="glass-card tweak-center-card" id="tweak-center-card">
+            <div class="card-head">
+              <div>
+                <h2>🛠️ Tweak Center (UI &amp; Preset)</h2>
+                <span class="card-sub">Kustomisasi tampilan Dynamic Island &amp; backup JSON (aman di dalam app)</span>
+              </div>
+              <span class="tweak-badge">SAFE UI</span>
+            </div>
+
+            <!-- Device Island Style Presets -->
+            <div class="tweak-group-label">Gaya Dynamic Island</div>
+            <div class="preset-chips" id="device-preset-chips">
+              <button class="preset-chip active" data-preset="ip11">iPhone 11</button>
+              <button class="preset-chip" data-preset="ip14p">14 Pro</button>
+              <button class="preset-chip" data-preset="ip15p">15 Pro</button>
+              <button class="preset-chip" data-preset="ip16p">16 Pro ✨</button>
+            </div>
+
+            <!-- Tweak Switches List -->
+            <div class="tweak-list">
+              <div class="tweak-row">
+                <div class="tweak-info">
+                  <b>✨ Apple Intelligence Glow</b>
+                  <span>Efek cahaya pelangi dinamis di tepi layar &amp; Island</span>
+                </div>
+                <label class="ios-switch">
+                  <input type="checkbox" id="tweak-ai-glow" />
+                  <span class="ios-slider"></span>
+                </label>
+              </div>
+
+              <div class="tweak-row">
+                <div class="tweak-info">
+                  <b>🌙 Always-On Display (AOD)</b>
+                  <span>Tampilkan jam redup + Dynamic Island (ketuk untuk bangun)</span>
+                </div>
+                <button class="tweak-mini-btn" id="btn-enter-aod">Aktifkan</button>
+              </div>
+
+              <div class="tweak-row">
+                <div class="tweak-info">
+                  <b>🔔 Boot Chime &amp; Suara Tweak</b>
+                  <span>Mainkan suara chime khas saat mengubah tweak</span>
+                </div>
+                <div class="tweak-inline-right">
+                  <button class="tweak-mini-btn" id="btn-test-chime">Tes</button>
+                  <label class="ios-switch">
+                    <input type="checkbox" id="tweak-boot-chime" checked />
+                    <span class="ios-slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="tweak-row">
+                <div class="tweak-info">
+                  <b>🔋 Persentase Baterai Status Bar</b>
+                  <span>Tampilkan angka baterai di pojok kanan atas</span>
+                </div>
+                <label class="ios-switch">
+                  <input type="checkbox" id="tweak-bat-pct" />
+                  <span class="ios-slider"></span>
+                </label>
+              </div>
+
+              <div class="tweak-row">
+                <div class="tweak-info">
+                  <b>⚡ Simulasi Charging &amp; Batas Cas</b>
+                  <span>Tes animasi pengisian daya &amp; AirPods di Island</span>
+                </div>
+                <div class="tweak-inline-right">
+                  <select id="tweak-charge-limit" class="tweak-select" aria-label="Batas Cas">
+                    <option value="80">80%</option>
+                    <option value="90">90%</option>
+                    <option value="100" selected>100%</option>
+                  </select>
+                  <button class="tweak-mini-btn green" id="btn-sim-charge">⚡ Cas</button>
+                </div>
+              </div>
+
+              <div class="tweak-row">
+                <div class="tweak-info">
+                  <b>🎧 Koneksi AirPods &amp; Focus Timer</b>
+                  <span>Coba toast AirPods atau buka timer fokus di Island</span>
+                </div>
+                <div class="tweak-inline-right">
+                  <button class="tweak-mini-btn" id="btn-demo-airpods">🎧</button>
+                  <button class="tweak-mini-btn accent" id="btn-open-timer-tab">⏱️ Timer</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Backup & Restore Config -->
+            <div class="tweak-backup-row">
+              <button class="backup-btn" id="btn-export-backup">💾 Backup JSON</button>
+              <label class="backup-btn" for="input-restore-backup">📂 Restore JSON</label>
+              <input type="file" id="input-restore-backup" accept="application/json,.json" hidden />
+              <button class="backup-btn danger" id="btn-reset-tweaks">↺ Reset</button>
+            </div>
+          </section>
+
+          <!-- Playlist & Upload Local Audio Card -->
+          <section class="glass-card">
+            <div class="card-head">
+              <div>
+                <h2>🎶 Daftar Lagu &amp; Waveform</h2>
+                <span class="card-sub">Audio real-time Web Audio + dukung MP3/M4A lokal</span>
+              </div>
+              <label class="upload-btn" for="audio-file-input">+ MP3/M4A</label>
+              <input type="file" id="audio-file-input" accept="audio/*" multiple hidden />
+            </div>
+
+            <div class="track-list" id="track-list"></div>
+          </section>
+
+          <!-- Big Live Visualizer Preview + Volume -->
+          <section class="glass-card visualizer-card">
+            <div class="card-head">
+              <h2>🌊 Spektrum Waveform Live</h2>
+              <span class="live-tag" id="visualizer-status">SIAP DIPUTAR</span>
+            </div>
+            <canvas id="big-wave-canvas" width="340" height="68"></canvas>
+            <div class="volume-row">
+              <span>🔈</span>
+              <input type="range" id="volume-slider" min="0" max="1" step="0.02" value="0.75" />
+              <span>🔊</span>
+            </div>
+          </section>
+
+          <!-- Notch Calibration & Wallpaper Card (Collapsible) -->
+          <section class="glass-card calibrate-card" id="calibrate-card">
+            <div class="card-head">
+              <h2>📐 Kalibrasi Notch iPhone 11</h2>
+              <button class="mini-reset-btn" id="btn-reset-cal">Reset</button>
+            </div>
+
+            <div class="cal-slider-group">
+              <div class="cal-label-row">
+                <label for="cal-top">Posisi Vertikal (Top Offset)</label>
+                <b id="cal-top-val">11px</b>
+              </div>
+              <input type="range" id="cal-top" min="0" max="48" value="11" step="1" />
+            </div>
+
+            <div class="cal-slider-group">
+              <div class="cal-label-row">
+                <label for="cal-width">Lebar Kapsul Compact</label>
+                <b id="cal-width-val">196px</b>
+              </div>
+              <input type="range" id="cal-width" min="156" max="246" value="196" step="2" />
+            </div>
+
+            <div class="cal-slider-group">
+              <div class="cal-label-row">
+                <label for="cal-scale">Skala Ukuran Island</label>
+                <b id="cal-scale-val">100%</b>
+              </div>
+              <input type="range" id="cal-scale" min="85" max="112" value="100" step="1" />
+            </div>
+
+            <div class="cal-label-row" style="margin-top: 10px;">
+              <span>Wallpaper iPhone 11</span>
+            </div>
+            <div class="wallpaper-dots" id="wallpaper-dots">
+              <button class="wp-dot active" data-wp="wp-aurora" title="Midnight Aurora"></button>
+              <button class="wp-dot" data-wp="wp-purple" title="iPhone 11 Purple"></button>
+              <button class="wp-dot" data-wp="wp-sunset" title="Sunset Neon"></button>
+              <button class="wp-dot" data-wp="wp-oled" title="Pure Black"></button>
+            </div>
+          </section>
+
+          <!-- Add to Home Screen Guide for iPhone 11 Safari -->
+          <section class="glass-card pwa-guide-card">
+            <h2>📲 Cara Pasang di iPhone 11 (Fullscreen)</h2>
+            <ol class="guide-steps">
+              <li>Buka link aplikasi ini di <b>Safari iPhone 11</b> (pastikan satu Wi-Fi dengan PC).</li>
+              <li>Ketuk tombol <b>Share (⬆️)</b> di bagian bawah Safari.</li>
+              <li>Pilih <b>Add to Home Screen (Tambah ke Layar Utama)</b>.</li>
+              <li>Buka ikon <b>Dynamic Island</b> dari Home Screen agar tampil layar penuh tanpa address bar Safari!</li>
+            </ol>
+          </section>
+        </div>
+
+        <!-- iOS Home Indicator -->
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="audio-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
